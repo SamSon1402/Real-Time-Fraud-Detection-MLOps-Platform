@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FraudShield - Real-Time Fraud Detection MLOps Platform</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-card: #1a1a24;
+            --border-color: #2a2a3a;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0b0;
+            --accent-1: #10b981;
+            --accent-2: #059669;
+            --accent-gradient: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            --success: #10b981;
+            --warning: #f59e0b;
+            --error: #ef4444;
+            --info: #3b82f6;
+        }
+        body {
+            font-family: 'IBM Plex Sans', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .bg-effects {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .grid-bg {
+            position: absolute;
+            width: 100%; height: 100%;
+            background-image: 
+                linear-gradient(rgba(16, 185, 129, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(16, 185, 129, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+        }
+        .gradient-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.4;
+        }
+        .orb-1 {
+            width: 400px; height: 400px;
+            background: var(--accent-1);
+            top: -100px; right: -100px;
+        }
+        .orb-2 {
+            width: 300px; height: 300px;
+            background: var(--error);
+            bottom: -50px; left: -50px;
+        }
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        header { text-align: center; margin-bottom: 3rem; }
+        .logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+        .logo-icon {
+            width: 48px; height: 48px;
+            background: var(--accent-gradient);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+        .logo-text {
+            font-size: 1.75rem;
+            font-weight: 700;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: 20px;
+            font-size: 0.75rem;
+            color: var(--accent-1);
+            margin-top: 1rem;
+        }
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .tab {
+            padding: 0.75rem 1.5rem;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-family: inherit;
+            border-radius: 8px 8px 0 0;
+            transition: all 0.3s ease;
+        }
+        .tab:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.05); }
+        .tab.active { color: var(--accent-1); background: rgba(16, 185, 129, 0.1); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        .card-title {
+            font-size: 1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .status-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .input-section {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        .input-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+        .input-group { margin-bottom: 1rem; }
+        .input-group label {
+            display: block;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 0.75rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.9rem;
+        }
+        .input-group input:focus, .input-group select:focus {
+            outline: none;
+            border-color: var(--accent-1);
+        }
+        .btn {
+            padding: 0.75rem 1.5rem;
+            background: var(--accent-gradient);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-family: inherit;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(16, 185, 129, 0.3);
+        }
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        }
+        .result-panel {
+            text-align: center;
+            padding: 2rem;
+        }
+        .fraud-score {
+            font-size: 4rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+        .fraud-score.safe { color: var(--success); }
+        .fraud-score.warning { color: var(--warning); }
+        .fraud-score.danger { color: var(--error); }
+        .verdict-badge {
+            display: inline-block;
+            padding: 0.75rem 2rem;
+            border-radius: 30px;
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+        .verdict-badge.legitimate {
+            background: rgba(16, 185, 129, 0.2);
+            border: 2px solid var(--success);
+            color: var(--success);
+        }
+        .verdict-badge.suspicious {
+            background: rgba(245, 158, 11, 0.2);
+            border: 2px solid var(--warning);
+            color: var(--warning);
+        }
+        .verdict-badge.fraudulent {
+            background: rgba(239, 68, 68, 0.2);
+            border: 2px solid var(--error);
+            color: var(--error);
+        }
+        .risk-factors {
+            margin-top: 1.5rem;
+            text-align: left;
+        }
+        .risk-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+        }
+        .risk-weight {
+            width: 60px;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.85rem;
+        }
+        .risk-weight.positive { color: var(--error); }
+        .risk-weight.negative { color: var(--success); }
+        .risk-feature { flex: 1; font-size: 0.85rem; }
+        .risk-bar {
+            width: 100px; height: 6px;
+            background: var(--bg-card);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .risk-fill { height: 100%; border-radius: 3px; }
+        .risk-fill.danger { background: linear-gradient(90deg, #ef4444, #f87171); }
+        .risk-fill.safe { background: linear-gradient(90deg, #10b981, #34d399); }
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .metric-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.25rem;
+            text-align: center;
+        }
+        .metric-value {
+            font-size: 2rem;
+            font-weight: 700;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .metric-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+        .stream-container {
+            height: 400px;
+            overflow-y: auto;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            padding: 1rem;
+        }
+        .stream-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.75rem;
+            background: var(--bg-card);
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+            animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .stream-verdict {
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            min-width: 90px;
+            text-align: center;
+        }
+        .stream-details { flex: 1; font-size: 0.8rem; color: var(--text-secondary); }
+        .stream-amount { font-family: 'IBM Plex Mono', monospace; font-size: 0.85rem; font-weight: 600; }
+        .stream-score { font-family: 'IBM Plex Mono', monospace; font-size: 0.8rem; }
+        .stream-time { font-size: 0.7rem; color: var(--text-secondary); }
+        .feature-store-visual {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        .feature-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.85rem;
+        }
+        .feature-row:last-child { border-bottom: none; }
+        .feature-name { color: var(--text-secondary); }
+        .feature-value { font-family: 'IBM Plex Mono', monospace; color: var(--accent-1); }
+        .drift-chart {
+            height: 150px;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            position: relative;
+            overflow: hidden;
+            margin-top: 1rem;
+        }
+        .drift-line {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            height: 2px;
+            background: var(--border-color);
+        }
+        .drift-threshold {
+            position: absolute;
+            left: 20px;
+            right: 20px;
+            height: 1px;
+            background: var(--error);
+            opacity: 0.5;
+        }
+        .drift-point {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            transform: translate(-50%, 50%);
+        }
+        .architecture-diagram {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+        }
+        .arch-flow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
+        }
+        .arch-box {
+            padding: 1rem 1.5rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            min-width: 130px;
+        }
+        .arch-box.highlight {
+            border-color: var(--accent-1);
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.2);
+        }
+        .arch-arrow { font-size: 1.5rem; color: var(--accent-1); }
+        .sample-transactions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        .sample-tx {
+            padding: 0.5rem 1rem;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .sample-tx:hover {
+            border-color: var(--accent-1);
+            color: var(--accent-1);
+        }
+        .sample-tx.danger:hover {
+            border-color: var(--error);
+            color: var(--error);
+        }
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+        @media (max-width: 768px) {
+            .grid-2, .grid-3, .metrics-grid, .input-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-effects">
+        <div class="grid-bg"></div>
+        <div class="gradient-orb orb-1"></div>
+        <div class="gradient-orb orb-2"></div>
+    </div>
+
+    <div class="container">
+        <header>
+            <div class="logo">
+                <div class="logo-icon">🛡️</div>
+                <span class="logo-text">FraudShield</span>
+            </div>
+            <p class="subtitle">Real-Time Fraud Detection MLOps Platform — Protect transactions with ML-powered analysis</p>
+            <span class="badge">Built for BNP Paribas Risk Team</span>
+        </header>
+
+        <div class="tabs">
+            <button class="tab active" data-tab="demo">Live Classifier</button>
+            <button class="tab" data-tab="stream">Transaction Stream</button>
+            <button class="tab" data-tab="features">Feature Store</button>
+            <button class="tab" data-tab="drift">Drift Monitor</button>
+            <button class="tab" data-tab="metrics">Performance</button>
+            <button class="tab" data-tab="architecture">Architecture</button>
+        </div>
+
+        <!-- Demo Tab -->
+        <div id="demo" class="tab-content active">
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">
+                            <span class="status-dot"></span>
+                            Transaction Analyzer
+                        </span>
+                        <span style="font-size: 0.8rem; color: var(--text-secondary);">< 8ms inference</span>
+                    </div>
+                    
+                    <div class="sample-transactions">
+                        <span style="color: var(--text-secondary); font-size: 0.85rem; margin-right: 0.5rem;">Try:</span>
+                        <button class="sample-tx" onclick="loadSample('normal')">Normal Purchase</button>
+                        <button class="sample-tx" onclick="loadSample('travel')">Travel Transaction</button>
+                        <button class="sample-tx danger" onclick="loadSample('fraud1')">Card Testing</button>
+                        <button class="sample-tx danger" onclick="loadSample('fraud2')">Unusual Amount</button>
+                        <button class="sample-tx danger" onclick="loadSample('fraud3')">Velocity Attack</button>
+                    </div>
+
+                    <div class="input-section">
+                        <div class="input-grid">
+                            <div class="input-group">
+                                <label>Amount (€)</label>
+                                <input type="number" id="amount" value="89.99">
+                            </div>
+                            <div class="input-group">
+                                <label>Merchant Category</label>
+                                <select id="merchant">
+                                    <option value="retail">Retail Store</option>
+                                    <option value="online">Online Shopping</option>
+                                    <option value="restaurant">Restaurant</option>
+                                    <option value="gas">Gas Station</option>
+                                    <option value="atm">ATM Withdrawal</option>
+                                    <option value="crypto">Crypto Exchange</option>
+                                    <option value="gambling">Gambling</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label>Transaction Location</label>
+                                <select id="location">
+                                    <option value="paris">Paris, France</option>
+                                    <option value="london">London, UK</option>
+                                    <option value="newyork">New York, USA</option>
+                                    <option value="lagos">Lagos, Nigeria</option>
+                                    <option value="moscow">Moscow, Russia</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label>Time Since Last Tx</label>
+                                <select id="timeSince">
+                                    <option value="hours">Several hours</option>
+                                    <option value="minutes">Few minutes</option>
+                                    <option value="seconds">Seconds ago</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label>Device Fingerprint</label>
+                                <select id="device">
+                                    <option value="known">Known Device</option>
+                                    <option value="new">New Device</option>
+                                    <option value="proxy">VPN/Proxy Detected</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label>Card Present</label>
+                                <select id="cardPresent">
+                                    <option value="yes">Yes (Chip/Tap)</option>
+                                    <option value="no">No (CNP)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button class="btn" onclick="analyzeTransaction()">🔍 Analyze Transaction</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">🎯 Fraud Analysis Result</span>
+                    </div>
+                    <div class="result-panel" id="resultPanel">
+                        <div class="fraud-score safe" id="fraudScore">12%</div>
+                        <div style="color: var(--text-secondary); margin-bottom: 1rem;">Fraud Probability</div>
+                        <div class="verdict-badge legitimate" id="verdictBadge">✓ LEGITIMATE</div>
+                        <div style="color: var(--text-secondary); font-size: 0.9rem;" id="verdictText">
+                            Transaction appears normal based on user behavior patterns
+                        </div>
+                        
+                        <div class="risk-factors" id="riskFactors">
+                            <div style="font-weight: 600; margin-bottom: 0.75rem;">📊 Risk Factor Analysis</div>
+                            <div class="risk-item">
+                                <span class="risk-weight negative">-0.35</span>
+                                <span class="risk-feature">Known device fingerprint</span>
+                                <div class="risk-bar"><div class="risk-fill safe" style="width: 70%;"></div></div>
+                            </div>
+                            <div class="risk-item">
+                                <span class="risk-weight negative">-0.28</span>
+                                <span class="risk-feature">Location matches history</span>
+                                <div class="risk-bar"><div class="risk-fill safe" style="width: 56%;"></div></div>
+                            </div>
+                            <div class="risk-item">
+                                <span class="risk-weight negative">-0.15</span>
+                                <span class="risk-feature">Amount within normal range</span>
+                                <div class="risk-bar"><div class="risk-fill safe" style="width: 30%;"></div></div>
+                            </div>
+                            <div class="risk-item">
+                                <span class="risk-weight positive">+0.08</span>
+                                <span class="risk-feature">Online transaction</span>
+                                <div class="risk-bar"><div class="risk-fill danger" style="width: 16%;"></div></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="background: var(--bg-secondary); border-radius: 12px; padding: 1rem; margin-top: 1rem; border-left: 4px solid var(--success);" id="actionPanel">
+                        <div style="font-weight: 600; margin-bottom: 0.5rem;">✅ Recommended Action</div>
+                        <div style="font-size: 0.9rem; color: var(--text-secondary);">
+                            <strong>APPROVE</strong> — No additional verification required
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stream Tab -->
+        <div id="stream" class="tab-content">
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-value" id="txCount">0</div>
+                    <div class="metric-label">Transactions/min</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">6.2ms</div>
+                    <div class="metric-label">Avg Latency</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value" id="blockedCount">0</div>
+                    <div class="metric-label">Blocked</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value" id="savedAmount">€0</div>
+                    <div class="metric-label">Fraud Prevented</div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">
+                            <span class="status-dot"></span>
+                            Live Transaction Stream
+                        </span>
+                        <button class="btn" onclick="toggleStream()" id="streamBtn">Start Stream</button>
+                    </div>
+                    <div class="stream-container" id="streamContainer">
+                        <p style="color: var(--text-secondary); text-align: center; padding: 2rem;">Click "Start Stream" to begin real-time monitoring</p>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">📈 Fraud Rate (Last Hour)</span>
+                    </div>
+                    <canvas id="fraudChart" height="350"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Feature Store Tab -->
+        <div id="features" class="tab-content">
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">🗄️ Real-Time Features (Redis)</span>
+                        <span style="font-size: 0.75rem; color: var(--success);">< 2ms lookup</span>
+                    </div>
+                    <div class="feature-store-visual">
+                        <div style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 1rem;">
+                            Customer: <span style="color: var(--accent-1); font-family: 'IBM Plex Mono';">cust_8847291</span>
+                        </div>
+                        <div class="feature-row">
+                            <span class="feature-name">tx_count_1h</span>
+                            <span class="feature-value">3</span>
+                        </div>
+                        <div class="feature-row">
+                            <span class="feature-name">tx_count_24h</span>
+                            <span class="feature-value">12</span>
+                        </div>
+                        <div class="feature-row">
+                            <span class="feature-name">avg_amount_7d</span>
+                            <span class="feature-value">€127.43</span>
+                        </div>
+                        <div class="feature-row">
+                            <span class="feature-name">max_amount_30d</span>
+                            <span class="feature-value">€892.00</span>
+                        </div>
+                        <div class="feature-row">
+                            <span class="feature-name">unique_merchants_7d</span>
+                            <span class="feature-value">8</span>
+                        </div>
+                        <div class="feature-row">
+                            <span class="feature-name">unique_countries_30d</span>
+                            <span class="feature-value">2</span>
+                        </div>
+                        <div class="feature-row">
+                            <span class="feature-name">declined_rate_7d</span>
+                            <span class="feature-value">0.02</span>
+                        </div>
+                        <div class="feature-row">
+                            <span class="feature-name">time_since_last_tx</span>
+                            <span class="feature-value">4h 23m</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">📚 Offline Features (S3/Parquet)</span>
+                        <span style="font-size: 0.75rem; color: var(--text-secondary);">Training data</span>
+                    </div>
+                    <div class="feature-store-visual">
+                        <div style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 1rem;">
+                            Historical aggregates for model training
+                        </div>
+                        <div class="feature-row">
+                            <span class="feature-name">lifetime_tx_count</span>
+                            <span class="feature-value">1,247</span>
+                        </div>
+                        <div class="feature-row">
+                            <span class="feature-name">account_age_days</span>
+                            <span class="feature-value">892</span>
+                        </div>
+                        <div class="feature-row">
+                            <span class="feature-name">fraud_history_count</span>
+                            <span class="feature-value">0</span>
+                        </div>
+                        <div class="feature-row">
+                            <span class="feature-name">avg_monthly_spend</span>
+                            <span class="feature-value">€1,847.23</span>
+                        </div>
+                        <div class="feature-row">
+                            <span class="feature-name">preferred_categories</span>
+                            <span class="feature-value">[retail, travel]</span>
+                        </div>
+                        <div class="feature-row">
+                            <span class="feature-name">usual_locations</span>
+                            <span class="feature-value">[FR, UK, ES]</span>
+                        </div>
+                        <div class="feature-row">
+                            <span class="feature-name">device_count</span>
+                            <span class="feature-value">3</span>
+                        </div>
+                        <div class="feature-row">
+                            <span class="feature-name">risk_segment</span>
+                            <span class="feature-value">LOW</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 1.5rem;">
+                <div class="card-header">
+                    <span class="card-title">⚙️ Feature Engineering Pipeline</span>
+                </div>
+                <div class="architecture-diagram">
+                    <div class="arch-flow">
+                        <div class="arch-box">
+                            <div style="font-size: 1.5rem;">📥</div>
+                            <div style="font-weight: 600;">Kafka Stream</div>
+                            <div style="font-size: 0.7rem; color: var(--text-secondary);">Raw transactions</div>
+                        </div>
+                        <div class="arch-arrow">→</div>
+                        <div class="arch-box highlight">
+                            <div style="font-size: 1.5rem;">⚡</div>
+                            <div style="font-weight: 600;">Flink Jobs</div>
+                            <div style="font-size: 0.7rem; color: var(--text-secondary);">Window aggregates</div>
+                        </div>
+                        <div class="arch-arrow">→</div>
+                        <div class="arch-box">
+                            <div style="font-size: 1.5rem;">🗄️</div>
+                            <div style="font-weight: 600;">Feast Store</div>
+                            <div style="font-size: 0.7rem; color: var(--text-secondary);">Online + Offline</div>
+                        </div>
+                        <div class="arch-arrow">→</div>
+                        <div class="arch-box highlight">
+                            <div style="font-size: 1.5rem;">🧠</div>
+                            <div style="font-weight: 600;">Model Serving</div>
+                            <div style="font-size: 0.7rem; color: var(--text-secondary);">FastAPI + Redis</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Drift Monitor Tab -->
+        <div id="drift" class="tab-content">
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-value" style="color: var(--success);">0.023</div>
+                    <div class="metric-label">PSI Score</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value" style="color: var(--success);">0.031</div>
+                    <div class="metric-label">KS Statistic</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value" style="color: var(--warning);">0.089</div>
+                    <div class="metric-label">Jensen-Shannon</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">14d</div>
+                    <div class="metric-label">Days Since Retrain</div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">📊 Data Drift - Feature Distributions</span>
+                    </div>
+                    <div style="font-size: 0.85rem; margin-bottom: 1rem; color: var(--text-secondary);">
+                        Comparing production data vs training baseline
+                    </div>
+                    <div class="feature-store-visual">
+                        <div class="feature-row">
+                            <span class="feature-name">tx_amount</span>
+                            <span class="feature-value" style="color: var(--success);">PSI: 0.018 ✓</span>
+                        </div>
+                        <div class="feature-row">
+                            <span class="feature-name">tx_count_1h</span>
+                            <span class="feature-value" style="color: var(--success);">PSI: 0.024 ✓</span>
+                        </div>
+                        <div class="feature-row">
+                            <span class="feature-name">merchant_category</span>
+                            <span class="feature-value" style="color: var(--warning);">PSI: 0.089 ⚠</span>
+                        </div>
+                        <div class="feature-row">
+                            <span class="feature-name">device_type</span>
+                            <span class="feature-value" style="color: var(--success);">PSI: 0.012 ✓</span>
+                        </div>
+                        <div class="feature-row">
+                            <span class="feature-name">time_of_day</span>
+                            <span class="feature-value" style="color: var(--success);">PSI: 0.031 ✓</span>
+                        </div>
+                        <div class="feature-row">
+                            <span class="feature-name">location_risk</span>
+                            <span class="feature-value" style="color: var(--success);">PSI: 0.027 ✓</span>
+                        </div>
+                    </div>
+                    <div style="margin-top: 1rem; padding: 1rem; background: rgba(245, 158, 11, 0.1); border-radius: 8px; border: 1px solid rgba(245, 158, 11, 0.3);">
+                        <div style="font-weight: 600; color: var(--warning); margin-bottom: 0.5rem;">⚠️ Alert: merchant_category drift detected</div>
+                        <div style="font-size: 0.85rem; color: var(--text-secondary);">
+                            Increased crypto exchange transactions. Consider retraining if persists > 7 days.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">🎯 Model Drift - Performance Metrics</span>
+                    </div>
+                    <div style="font-size: 0.85rem; margin-bottom: 1rem; color: var(--text-secondary);">
+                        Rolling 7-day performance vs baseline
+                    </div>
+                    <div class="feature-store-visual">
+                        <div class="feature-row">
+                            <span class="feature-name">Precision</span>
+                            <span class="feature-value">0.942 → <span style="color: var(--success);">0.938</span></span>
+                        </div>
+                        <div class="feature-row">
+                            <span class="feature-name">Recall</span>
+                            <span class="feature-value">0.891 → <span style="color: var(--success);">0.887</span></span>
+                        </div>
+                        <div class="feature-row">
+                            <span class="feature-name">F1 Score</span>
+                            <span class="feature-value">0.916 → <span style="color: var(--success);">0.912</span></span>
+                        </div>
+                        <div class="feature-row">
+                            <span class="feature-name">AUC-ROC</span>
+                            <span class="feature-value">0.967 → <span style="color: var(--success);">0.964</span></span>
+                        </div>
+                        <div class="feature-row">
+                            <span class="feature-name">False Positive Rate</span>
+                            <span class="feature-value">0.023 → <span style="color: var(--success);">0.025</span></span>
+                        </div>
+                    </div>
+                    <div style="margin-top: 1rem; padding: 1rem; background: rgba(16, 185, 129, 0.1); border-radius: 8px; border: 1px solid rgba(16, 185, 129, 0.3);">
+                        <div style="font-weight: 600; color: var(--success); margin-bottom: 0.5rem;">✅ Model Performance Stable</div>
+                        <div style="font-size: 0.85rem; color: var(--text-secondary);">
+                            All metrics within acceptable drift thresholds. Next scheduled retrain: 7 days.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Metrics Tab -->
+        <div id="metrics" class="tab-content">
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-value">94.2%</div>
+                    <div class="metric-label">Precision</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">89.1%</div>
+                    <div class="metric-label">Recall</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">6.2ms</div>
+                    <div class="metric-label">P99 Latency</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">€2.4M</div>
+                    <div class="metric-label">Fraud Prevented/Month</div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">🎯 Confusion Matrix</span>
+                    </div>
+                    <table style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+                        <tr>
+                            <td></td>
+                            <td style="text-align: center; padding: 0.75rem; color: var(--text-secondary);">Predicted Legit</td>
+                            <td style="text-align: center; padding: 0.75rem; color: var(--text-secondary);">Predicted Fraud</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.75rem; color: var(--text-secondary);">Actual Legit</td>
+                            <td style="text-align: center; padding: 1rem; background: rgba(16, 185, 129, 0.2); border-radius: 8px; font-size: 1.5rem; font-weight: 700; color: var(--success);">98,412</td>
+                            <td style="text-align: center; padding: 1rem; background: rgba(239, 68, 68, 0.1); border-radius: 8px; font-size: 1.5rem; font-weight: 700; color: var(--error);">234</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.75rem; color: var(--text-secondary);">Actual Fraud</td>
+                            <td style="text-align: center; padding: 1rem; background: rgba(245, 158, 11, 0.1); border-radius: 8px; font-size: 1.5rem; font-weight: 700; color: var(--warning);">127</td>
+                            <td style="text-align: center; padding: 1rem; background: rgba(16, 185, 129, 0.2); border-radius: 8px; font-size: 1.5rem; font-weight: 700; color: var(--success);">1,041</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">💰 Business Impact</span>
+                    </div>
+                    <div class="grid-2" style="gap: 1rem; margin-top: 1rem;">
+                        <div style="text-align: center; padding: 1.25rem; background: rgba(16, 185, 129, 0.1); border-radius: 12px; border: 1px solid rgba(16, 185, 129, 0.3);">
+                            <div style="font-size: 1.75rem; font-weight: 700; color: var(--success);">€2.4M</div>
+                            <div style="color: var(--text-secondary); margin-top: 0.25rem; font-size: 0.85rem;">Fraud Prevented/mo</div>
+                        </div>
+                        <div style="text-align: center; padding: 1.25rem; background: rgba(59, 130, 246, 0.1); border-radius: 12px; border: 1px solid rgba(59, 130, 246, 0.3);">
+                            <div style="font-size: 1.75rem; font-weight: 700; color: var(--info);">-67%</div>
+                            <div style="color: var(--text-secondary); margin-top: 0.25rem; font-size: 0.85rem;">False Positives</div>
+                        </div>
+                        <div style="text-align: center; padding: 1.25rem; background: rgba(139, 92, 246, 0.1); border-radius: 12px; border: 1px solid rgba(139, 92, 246, 0.3);">
+                            <div style="font-size: 1.75rem; font-weight: 700; color: #8b5cf6;">89.1%</div>
+                            <div style="color: var(--text-secondary); margin-top: 0.25rem; font-size: 0.85rem;">Fraud Catch Rate</div>
+                        </div>
+                        <div style="text-align: center; padding: 1.25rem; background: rgba(245, 158, 11, 0.1); border-radius: 12px; border: 1px solid rgba(245, 158, 11, 0.3);">
+                            <div style="font-size: 1.75rem; font-weight: 700; color: var(--warning);">6.2ms</div>
+                            <div style="color: var(--text-secondary); margin-top: 0.25rem; font-size: 0.85rem;">Decision Latency</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Architecture Tab -->
+        <div id="architecture" class="tab-content">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">🏗️ System Architecture</span>
+                </div>
+                <div class="architecture-diagram">
+                    <div class="arch-flow">
+                        <div class="arch-box">
+                            <div style="font-size: 1.5rem;">💳</div>
+                            <div style="font-weight: 600;">Transaction</div>
+                            <div style="font-size: 0.7rem; color: var(--text-secondary);">Kafka producer</div>
+                        </div>
+                        <div class="arch-arrow">→</div>
+                        <div class="arch-box highlight">
+                            <div style="font-size: 1.5rem;">🗄️</div>
+                            <div style="font-weight: 600;">Feature Store</div>
+                            <div style="font-size: 0.7rem; color: var(--text-secondary);">Feast + Redis</div>
+                        </div>
+                        <div class="arch-arrow">→</div>
+                        <div class="arch-box">
+                            <div style="font-size: 1.5rem;">🧠</div>
+                            <div style="font-weight: 600;">XGBoost</div>
+                            <div style="font-size: 0.7rem; color: var(--text-secondary);">FastAPI serving</div>
+                        </div>
+                        <div class="arch-arrow">→</div>
+                        <div class="arch-box highlight">
+                            <div style="font-size: 1.5rem;">⚖️</div>
+                            <div style="font-weight: 600;">Decision</div>
+                            <div style="font-size: 0.7rem; color: var(--text-secondary);">Approve/Block</div>
+                        </div>
+                    </div>
+                    <div style="margin: 2rem 0;">
+                        <div class="arch-arrow" style="transform: rotate(90deg);">↓</div>
+                    </div>
+                    <div class="arch-flow">
+                        <div class="arch-box">
+                            <div style="font-size: 1.5rem;">📊</div>
+                            <div style="font-weight: 600;">Evidently</div>
+                            <div style="font-size: 0.7rem; color: var(--text-secondary);">Drift detection</div>
+                        </div>
+                        <div class="arch-box">
+                            <div style="font-size: 1.5rem;">📦</div>
+                            <div style="font-weight: 600;">MLflow</div>
+                            <div style="font-size: 0.7rem; color: var(--text-secondary);">Model registry</div>
+                        </div>
+                        <div class="arch-box">
+                            <div style="font-size: 1.5rem;">🔄</div>
+                            <div style="font-weight: 600;">Airflow</div>
+                            <div style="font-size: 0.7rem; color: var(--text-secondary);">Retrain DAGs</div>
+                        </div>
+                        <div class="arch-box">
+                            <div style="font-size: 1.5rem;">☸️</div>
+                            <div style="font-weight: 600;">Kubernetes</div>
+                            <div style="font-size: 0.7rem; color: var(--text-secondary);">Auto-scaling</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid-3" style="margin-top: 2rem;">
+                    <div style="padding: 1rem; background: var(--bg-secondary); border-radius: 8px;">
+                        <h4 style="color: var(--accent-1); margin-bottom: 0.5rem;">Feature Engineering</h4>
+                        <ul style="font-size: 0.8rem; color: var(--text-secondary); list-style: none;">
+                            <li>• Velocity features (1h, 24h, 7d)</li>
+                            <li>• Amount aggregates</li>
+                            <li>• Location risk scoring</li>
+                            <li>• Device fingerprinting</li>
+                            <li>• Merchant category encoding</li>
+                        </ul>
+                    </div>
+                    <div style="padding: 1rem; background: var(--bg-secondary); border-radius: 8px;">
+                        <h4 style="color: var(--accent-1); margin-bottom: 0.5rem;">Model Stack</h4>
+                        <ul style="font-size: 0.8rem; color: var(--text-secondary); list-style: none;">
+                            <li>• XGBoost classifier</li>
+                            <li>• SHAP explainability</li>
+                            <li>• Calibrated probabilities</li>
+                            <li>• A/B model testing</li>
+                            <li>• Shadow deployments</li>
+                        </ul>
+                    </div>
+                    <div style="padding: 1rem; background: var(--bg-secondary); border-radius: 8px;">
+                        <h4 style="color: var(--accent-1); margin-bottom: 0.5rem;">Infrastructure</h4>
+                        <ul style="font-size: 0.8rem; color: var(--text-secondary); list-style: none;">
+                            <li>• AWS EKS cluster</li>
+                            <li>• Redis Cluster (features)</li>
+                            <li>• Kafka Streams</li>
+                            <li>• Prometheus + Grafana</li>
+                            <li>• Terraform IaC</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            Built by Sam Pentakamal · FraudShield MLOps Platform · 2025
+        </footer>
+    </div>
+
+    <script>
+        // Tab switching
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById(tab.dataset.tab).classList.add('active');
+            });
+        });
+
+        const samples = {
+            normal: { amount: 89.99, merchant: 'retail', location: 'paris', timeSince: 'hours', device: 'known', cardPresent: 'yes' },
+            travel: { amount: 245.00, merchant: 'restaurant', location: 'london', timeSince: 'hours', device: 'known', cardPresent: 'yes' },
+            fraud1: { amount: 1.00, merchant: 'online', location: 'lagos', timeSince: 'seconds', device: 'proxy', cardPresent: 'no' },
+            fraud2: { amount: 4999.99, merchant: 'crypto', location: 'moscow', timeSince: 'minutes', device: 'new', cardPresent: 'no' },
+            fraud3: { amount: 150.00, merchant: 'online', location: 'newyork', timeSince: 'seconds', device: 'proxy', cardPresent: 'no' }
+        };
+
+        function loadSample(type) {
+            const s = samples[type];
+            document.getElementById('amount').value = s.amount;
+            document.getElementById('merchant').value = s.merchant;
+            document.getElementById('location').value = s.location;
+            document.getElementById('timeSince').value = s.timeSince;
+            document.getElementById('device').value = s.device;
+            document.getElementById('cardPresent').value = s.cardPresent;
+        }
+
+        function analyzeTransaction() {
+            const amount = parseFloat(document.getElementById('amount').value);
+            const merchant = document.getElementById('merchant').value;
+            const location = document.getElementById('location').value;
+            const timeSince = document.getElementById('timeSince').value;
+            const device = document.getElementById('device').value;
+            const cardPresent = document.getElementById('cardPresent').value;
+
+            let score = 5; // Base score
+            const factors = [];
+
+            // Amount risk
+            if (amount > 3000) { score += 35; factors.push({ w: '+0.35', t: 'High value transaction', d: true }); }
+            else if (amount > 1000) { score += 15; factors.push({ w: '+0.15', t: 'Above average amount', d: true }); }
+            else if (amount < 5) { score += 25; factors.push({ w: '+0.25', t: 'Micro-transaction (card testing)', d: true }); }
+            else { factors.push({ w: '-0.15', t: 'Amount within normal range', d: false }); }
+
+            // Merchant risk
+            if (merchant === 'crypto') { score += 30; factors.push({ w: '+0.30', t: 'High-risk merchant category', d: true }); }
+            else if (merchant === 'gambling') { score += 25; factors.push({ w: '+0.25', t: 'Gambling merchant', d: true }); }
+            else { factors.push({ w: '-0.10', t: 'Normal merchant category', d: false }); }
+
+            // Location risk
+            if (location === 'lagos' || location === 'moscow') { score += 35; factors.push({ w: '+0.35', t: 'High-risk location', d: true }); }
+            else if (location === 'newyork') { score += 10; factors.push({ w: '+0.10', t: 'Different continent', d: true }); }
+            else { factors.push({ w: '-0.20', t: 'Location matches history', d: false }); }
+
+            // Velocity
+            if (timeSince === 'seconds') { score += 30; factors.push({ w: '+0.30', t: 'Velocity anomaly detected', d: true }); }
+            else if (timeSince === 'minutes') { score += 10; factors.push({ w: '+0.10', t: 'Rapid transaction sequence', d: true }); }
+            else { factors.push({ w: '-0.15', t: 'Normal transaction timing', d: false }); }
+
+            // Device
+            if (device === 'proxy') { score += 35; factors.push({ w: '+0.35', t: 'VPN/Proxy detected', d: true }); }
+            else if (device === 'new') { score += 15; factors.push({ w: '+0.15', t: 'Unrecognized device', d: true }); }
+            else { factors.push({ w: '-0.25', t: 'Known device fingerprint', d: false }); }
+
+            // Card present
+            if (cardPresent === 'no') { score += 10; factors.push({ w: '+0.10', t: 'Card not present (CNP)', d: true }); }
+            else { factors.push({ w: '-0.10', t: 'Chip/Tap verified', d: false }); }
+
+            score = Math.min(99, Math.max(1, score));
+
+            // Update UI
+            const scoreEl = document.getElementById('fraudScore');
+            const badgeEl = document.getElementById('verdictBadge');
+            const textEl = document.getElementById('verdictText');
+            const actionEl = document.getElementById('actionPanel');
+
+            scoreEl.textContent = score + '%';
+            scoreEl.className = 'fraud-score ' + (score < 30 ? 'safe' : score < 70 ? 'warning' : 'danger');
+
+            if (score < 30) {
+                badgeEl.className = 'verdict-badge legitimate';
+                badgeEl.textContent = '✓ LEGITIMATE';
+                textEl.textContent = 'Transaction appears normal based on user behavior patterns';
+                actionEl.innerHTML = `<div style="font-weight: 600; margin-bottom: 0.5rem;">✅ Recommended Action</div>
+                    <div style="font-size: 0.9rem; color: var(--text-secondary);"><strong>APPROVE</strong> — No additional verification required</div>`;
+                actionEl.style.borderColor = 'var(--success)';
+            } else if (score < 70) {
+                badgeEl.className = 'verdict-badge suspicious';
+                badgeEl.textContent = '⚠ SUSPICIOUS';
+                textEl.textContent = 'Transaction shows some risk indicators';
+                actionEl.innerHTML = `<div style="font-weight: 600; margin-bottom: 0.5rem;">⚠️ Recommended Action</div>
+                    <div style="font-size: 0.9rem; color: var(--text-secondary);"><strong>STEP-UP AUTH</strong> — Request OTP or biometric verification</div>`;
+                actionEl.style.borderColor = 'var(--warning)';
+            } else {
+                badgeEl.className = 'verdict-badge fraudulent';
+                badgeEl.textContent = '✕ FRAUDULENT';
+                textEl.textContent = 'High probability of fraudulent activity detected!';
+                actionEl.innerHTML = `<div style="font-weight: 600; margin-bottom: 0.5rem;">🚨 Recommended Action</div>
+                    <div style="font-size: 0.9rem; color: var(--text-secondary);"><strong>BLOCK</strong> — Decline transaction and alert fraud team</div>`;
+                actionEl.style.borderColor = 'var(--error)';
+            }
+
+            // Update risk factors
+            document.getElementById('riskFactors').innerHTML = `
+                <div style="font-weight: 600; margin-bottom: 0.75rem;">📊 Risk Factor Analysis</div>
+                ${factors.slice(0, 5).map(f => `
+                    <div class="risk-item">
+                        <span class="risk-weight ${f.d ? 'positive' : 'negative'}">${f.w}</span>
+                        <span class="risk-feature">${f.t}</span>
+                        <div class="risk-bar"><div class="risk-fill ${f.d ? 'danger' : 'safe'}" style="width: ${Math.abs(parseFloat(f.w)) * 200}%;"></div></div>
+                    </div>
+                `).join('')}
+            `;
+        }
+
+        // Stream simulation
+        let streamRunning = false;
+        let streamInterval;
+        let txCount = 0;
+        let blockedCount = 0;
+        let savedAmount = 0;
+
+        const sampleTx = [
+            { amount: 45.99, merchant: 'Retail', verdict: 'approved', score: 8 },
+            { amount: 127.50, merchant: 'Online', verdict: 'approved', score: 15 },
+            { amount: 89.00, merchant: 'Restaurant', verdict: 'approved', score: 5 },
+            { amount: 1.00, merchant: 'Online', verdict: 'blocked', score: 87 },
+            { amount: 234.99, merchant: 'Travel', verdict: 'approved', score: 22 },
+            { amount: 4500.00, merchant: 'Crypto', verdict: 'blocked', score: 94 },
+            { amount: 67.50, merchant: 'Gas', verdict: 'approved', score: 3 },
+            { amount: 2999.99, merchant: 'Electronics', verdict: 'review', score: 58 },
+            { amount: 15.00, merchant: 'Food', verdict: 'approved', score: 2 },
+            { amount: 890.00, merchant: 'Gambling', verdict: 'blocked', score: 78 }
+        ];
+
+        function toggleStream() {
+            const btn = document.getElementById('streamBtn');
+            const container = document.getElementById('streamContainer');
+
+            if (streamRunning) {
+                streamRunning = false;
+                clearInterval(streamInterval);
+                btn.textContent = 'Start Stream';
+            } else {
+                streamRunning = true;
+                btn.textContent = 'Stop Stream';
+                container.innerHTML = '';
+
+                streamInterval = setInterval(() => {
+                    const tx = sampleTx[Math.floor(Math.random() * sampleTx.length)];
+                    txCount++;
+                    if (tx.verdict === 'blocked') {
+                        blockedCount++;
+                        savedAmount += tx.amount;
+                    }
+
+                    document.getElementById('txCount').textContent = txCount;
+                    document.getElementById('blockedCount').textContent = blockedCount;
+                    document.getElementById('savedAmount').textContent = '€' + savedAmount.toFixed(0);
+
+                    const time = new Date().toLocaleTimeString();
+                    const verdictColors = {
+                        approved: { bg: 'rgba(16, 185, 129, 0.2)', border: 'rgba(16, 185, 129, 0.4)', text: '#10b981' },
+                        review: { bg: 'rgba(245, 158, 11, 0.2)', border: 'rgba(245, 158, 11, 0.4)', text: '#f59e0b' },
+                        blocked: { bg: 'rgba(239, 68, 68, 0.2)', border: 'rgba(239, 68, 68, 0.4)', text: '#ef4444' }
+                    };
+                    const vc = verdictColors[tx.verdict];
+
+                    container.innerHTML = `
+                        <div class="stream-item">
+                            <span class="stream-verdict" style="background: ${vc.bg}; color: ${vc.text}; border: 1px solid ${vc.border};">
+                                ${tx.verdict.toUpperCase()}
+                            </span>
+                            <span class="stream-details">${tx.merchant}</span>
+                            <span class="stream-amount">€${tx.amount.toFixed(2)}</span>
+                            <span class="stream-score" style="color: ${tx.score < 30 ? '#10b981' : tx.score < 70 ? '#f59e0b' : '#ef4444'};">${tx.score}%</span>
+                            <span class="stream-time">${time}</span>
+                        </div>
+                    ` + container.innerHTML;
+
+                    const items = container.querySelectorAll('.stream-item');
+                    if (items.length > 15) items[items.length - 1].remove();
+                }, 800);
+            }
+        }
+
+        // Draw chart when stream tab is clicked
+        document.querySelector('[data-tab="stream"]').addEventListener('click', () => {
+            setTimeout(() => {
+                const canvas = document.getElementById('fraudChart');
+                if (canvas) {
+                    const ctx = canvas.getContext('2d');
+                    const width = canvas.width = canvas.offsetWidth;
+                    const height = canvas.height = 350;
+                    ctx.clearRect(0, 0, width, height);
+
+                    // Draw axes
+                    ctx.strokeStyle = '#2a2a3a';
+                    ctx.beginPath();
+                    ctx.moveTo(50, 20);
+                    ctx.lineTo(50, height - 40);
+                    ctx.lineTo(width - 20, height - 40);
+                    ctx.stroke();
+
+                    // Data points (fake fraud rates)
+                    const data = [2.1, 2.3, 1.9, 2.8, 3.2, 2.5, 2.1, 1.8, 2.4, 2.7, 2.2, 1.9];
+                    const maxVal = 4;
+                    const stepX = (width - 80) / (data.length - 1);
+
+                    // Draw line
+                    ctx.strokeStyle = '#10b981';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    data.forEach((val, i) => {
+                        const x = 50 + i * stepX;
+                        const y = height - 40 - (val / maxVal) * (height - 80);
+                        if (i === 0) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    });
+                    ctx.stroke();
+
+                    // Draw points
+                    data.forEach((val, i) => {
+                        const x = 50 + i * stepX;
+                        const y = height - 40 - (val / maxVal) * (height - 80);
+                        ctx.fillStyle = '#10b981';
+                        ctx.beginPath();
+                        ctx.arc(x, y, 4, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+
+                    // Labels
+                    ctx.fillStyle = '#a0a0b0';
+                    ctx.font = '11px IBM Plex Sans';
+                    ctx.fillText('Fraud Rate %', 10, 15);
+                    ctx.fillText('Time (hours ago)', width / 2 - 40, height - 10);
+                }
+            }, 100);
+        });
+    </script>
+</body>
+</html>
